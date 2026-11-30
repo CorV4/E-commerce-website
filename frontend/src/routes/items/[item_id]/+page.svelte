@@ -78,7 +78,7 @@
 	{#if error}
 		<p class="text-destructive" role="alert">{error}</p>
 	{:else if item}
-		<Item {item} {reviews} {busy} onAddToCart={addToCart}>
+		<Item {item} {reviews} {busy} onAddToCart={session.seller ? undefined : addToCart}>
 			{#snippet cartStatus()}
 				{#if cartMessage}
 					<p role="status">{cartMessage} <a href="/cart" class="underline">View cart</a></p>

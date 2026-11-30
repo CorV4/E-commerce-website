@@ -14,7 +14,8 @@
 		item: ItemOut;
 		reviews: ReviewOut[];
 		busy?: boolean;
-		onAddToCart: () => void;
+		/** Leave out to hide the Add to cart button (e.g. for sellers). */
+		onAddToCart?: () => void;
 		/** Shown under the Add to cart button, e.g. "Added to cart." */
 		cartStatus?: Snippet;
 		/** Shown at the end of the Ratings section, e.g. a RatingsForm. */
@@ -49,12 +50,14 @@
 		{#if !item.is_listed}
 			<p class="text-sm text-destructive">This item is no longer for sale.</p>
 		{/if}
-		<div class="flex flex-col gap-2">
-			<div>
-				<Button disabled={busy || !item.is_listed} onclick={onAddToCart}>Add to cart</Button>
+		{#if onAddToCart}
+			<div class="flex flex-col gap-2">
+				<div>
+					<Button disabled={busy || !item.is_listed} onclick={onAddToCart}>Add to cart</Button>
+				</div>
+				{@render cartStatus?.()}
 			</div>
-			{@render cartStatus?.()}
-		</div>
+		{/if}
 		<p class="whitespace-pre-line">{item.description}</p>
 	</div>
 

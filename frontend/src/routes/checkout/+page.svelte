@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import type { CardOut, CartOut, OrderOut } from '#lib/api/types.gen.js';
 	import CheckoutPage from '#lib/components/CheckoutPage.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -12,6 +13,11 @@
 	let busy = $state(false);
 	let loadError = $state('');
 	let error = $state('');
+
+	// Sellers can't buy, so send them back to their store.
+	$effect(() => {
+		if (mounted && session.seller) goto('/', { replaceState: true });
+	});
 
 	onMount(async () => {
 		mounted = true;

@@ -27,9 +27,11 @@
 			<Button href="/login">Log in</Button>
 			<Button variant="outline" href="/signup">Create account</Button>
 		{/if}
-		<Button variant="outline" size="icon" href="/cart" aria-label="Cart">
-			<ShoppingCart />
-		</Button>
+		{#if !(mounted && session.seller)}
+			<Button variant="outline" size="icon" href="/cart" aria-label="Cart">
+				<ShoppingCart />
+			</Button>
+		{/if}
 		{#if mounted && session.user}
 			<ProfileMenu user={session.user} onLogOut={logOut} />
 		{/if}

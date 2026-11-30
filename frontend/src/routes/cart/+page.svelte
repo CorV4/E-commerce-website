@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import type { CartOut } from '#lib/api/types.gen.js';
 	import Cart from '#lib/components/Cart.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -46,6 +47,11 @@
 	function remove(itemId: number) {
 		update(() => fetch(cartUrl(`/${itemId}`), { method: 'DELETE' }));
 	}
+
+	// Sellers can't buy, so send them back to their store.
+	$effect(() => {
+		if (mounted && session.seller) goto('/', { replaceState: true });
+	});
 
 	onMount(async () => {
 		mounted = true;
