@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { UserLogin, UserOut } from '#lib/api/types.gen.js';
+	import { goto } from '$app/navigation';
+	import type { UserLogin } from '#lib/api/types.gen.js';
 	import { zUserLogin } from '#lib/api/zod.gen.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -20,7 +21,6 @@
 	let fieldErrors = $state<FieldErrors<UserLogin>>({});
 	let submitting = $state(false);
 	let error = $state('');
-	let loggedInUser = $state<UserOut | null>(null);
 
 	function checkField(name: Field) {
 		fieldErrors[name] = validateField(zUserLogin, name, form[name], labels[name]) || undefined;
@@ -29,7 +29,6 @@
 	async function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
 		error = '';
-		loggedInUser = null;
 
 		fieldErrors = validateAll(zUserLogin, form, labels);
 		const firstInvalid = fieldNames.find((name) => fieldErrors[name]);
@@ -54,9 +53,7 @@
 				return;
 			}
 
-			loggedInUser = data as UserOut;
-			form = { username: '', password: '' };
-			fieldErrors = {};
+			await goto('/');
 		} catch {
 			error = 'Could not reach the server.';
 		} finally {
@@ -94,9 +91,6 @@
 
 			{#if error}
 				<p class="text-sm text-destructive" role="alert">{error}</p>
-			{/if}
-			{#if loggedInUser}
-				<p class="text-sm" role="status">Logged in as {loggedInUser.username}.</p>
 			{/if}
 
 			<Button type="submit" disabled={submitting}>

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { UserCreate, UserOut } from '#lib/api/types.gen.js';
+	import { goto } from '$app/navigation';
+	import type { UserCreate } from '#lib/api/types.gen.js';
 	import { zUserCreate } from '#lib/api/zod.gen.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -32,7 +33,6 @@
 	let fieldErrors = $state<FieldErrors<UserCreate>>({});
 	let submitting = $state(false);
 	let error = $state('');
-	let createdUsername = $state('');
 
 	function checkField(name: Field) {
 		fieldErrors[name] = validateField(zUserCreate, name, form[name], labels[name]) || undefined;
@@ -41,7 +41,6 @@
 	async function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
 		error = '';
-		createdUsername = '';
 
 		fieldErrors = validateAll(zUserCreate, form, labels);
 		const firstInvalid = fieldNames.find((name) => fieldErrors[name]);
@@ -66,9 +65,7 @@
 				return;
 			}
 
-			createdUsername = (data as UserOut).username;
-			form = { ...emptyForm };
-			fieldErrors = {};
+			await goto('/');
 		} catch {
 			error = 'Could not reach the server.';
 		} finally {
@@ -106,9 +103,6 @@
 
 			{#if error}
 				<p class="text-sm text-destructive" role="alert">{error}</p>
-			{/if}
-			{#if createdUsername}
-				<p class="text-sm" role="status">Account created for {createdUsername}.</p>
 			{/if}
 
 			<Button type="submit" disabled={submitting}>
