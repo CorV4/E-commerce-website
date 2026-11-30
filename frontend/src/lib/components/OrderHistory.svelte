@@ -1,9 +1,16 @@
 <script lang="ts">
-	import type { OrderOut } from '#lib/api/types.gen.js';
+	import type { OrderOut, SellerOut } from '#lib/api/types.gen.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 
-	let { orders }: { orders: OrderOut[] } = $props();
+	let {
+		orders,
+		seller = null
+	}: {
+		orders: OrderOut[];
+		/** Set to show orders placed with this store instead of the user's own purchases. */
+		seller?: SellerOut | null;
+	} = $props();
 
 	const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 	const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
@@ -18,14 +25,18 @@
 
 <Card.Root class="w-full">
 	<Card.Header>
-		<Card.Title>Order history</Card.Title>
+		<Card.Title>{seller ? `Orders for ${seller.store_name}` : 'Order history'}</Card.Title>
 		<Card.Description>Newest orders first.</Card.Description>
 	</Card.Header>
 	<Card.Content>
 		{#if orders.length === 0}
 			<div class="flex flex-col items-start gap-3">
-				<p class="text-muted-foreground">You haven't placed any orders yet.</p>
-				<Button href="/">Start shopping</Button>
+				{#if seller}
+					<p class="text-muted-foreground">No one has ordered from your store yet.</p>
+				{:else}
+					<p class="text-muted-foreground">You haven't placed any orders yet.</p>
+					<Button href="/">Start shopping</Button>
+				{/if}
 			</div>
 		{:else}
 			<ul class="flex flex-col divide-y">
@@ -36,7 +47,7 @@
 								{order.item_name} × {order.quantity}
 							</a>
 							<span class="text-sm text-muted-foreground">
-								Order #{order.order_id} · {order.store_name} · {dateFormat.format(
+								Order #{order.order_id} · {seller ? `Buyer #${order.user_id}` : order.store_name} · {dateFormat.format(
 									new Date(order.order_date)
 								)}
 							</span>
