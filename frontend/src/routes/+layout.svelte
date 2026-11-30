@@ -4,14 +4,17 @@
 	import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { logOut, session } from '#lib/session.svelte.js';
+	import { ensureSeller, logOut, session } from '#lib/session.svelte.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
 	// The server can't see localStorage, so show login state only once in the browser.
 	let mounted = $state(false);
-	onMount(() => (mounted = true));
+	onMount(() => {
+		mounted = true;
+		ensureSeller().catch(() => {});
+	});
 </script>
 
 <svelte:head>

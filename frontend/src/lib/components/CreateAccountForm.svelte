@@ -66,7 +66,8 @@
 				return;
 			}
 
-			logIn(data as UserOut);
+			// A brand-new account has no store yet.
+			await logIn(data as UserOut, null);
 			await goto('/');
 		} catch {
 			error = 'Could not reach the server.';

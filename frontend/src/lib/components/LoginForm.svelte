@@ -54,7 +54,7 @@
 				return;
 			}
 
-			logIn(data as UserOut);
+			await logIn(data as UserOut);
 			await goto('/');
 		} catch {
 			error = 'Could not reach the server.';
