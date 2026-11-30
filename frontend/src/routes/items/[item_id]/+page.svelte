@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import type { ItemOut } from '#lib/api/types.gen.js';
+	import type { ItemOut, ReviewOut } from '#lib/api/types.gen.js';
 	import Item from '#lib/components/Item.svelte';
 	import RatingsForm from '#lib/components/RatingsForm.svelte';
 	import { session } from '#lib/session.svelte.js';
@@ -13,7 +13,11 @@
 	let busy = $state(false);
 	let cartMessage = $state('');
 	let cartError = $state('');
-	let reviewed = $state(false);
+	let reviews = $state<ReviewOut[]>([]);
+	let reviewsError = $state('');
+
+	// The backend allows one review per user per item.
+	const hasReviewed = $derived(reviews.some((r) => r.user_id === session.user?.user_id));
 
 	// Load in the browser (the /api proxy only exists there). Re-runs if the id in the URL changes.
 	$effect(() => {
@@ -22,7 +26,8 @@
 		error = '';
 		cartMessage = '';
 		cartError = '';
-		reviewed = false;
+		reviews = [];
+		reviewsError = '';
 		fetch(`/api/items/${encodeURIComponent(id)}`)
 			.then(async (response) => {
 				if (response.status === 404 || response.status === 422) error = 'Item not found.';
@@ -30,6 +35,12 @@
 				else item = (await response.json()) as ItemOut;
 			})
 			.catch(() => (error = 'Could not load item.'));
+		fetch(`/api/items/${encodeURIComponent(id)}/reviews`)
+			.then(async (response) => {
+				if (!response.ok) throw new Error();
+				reviews = (await response.json()) as ReviewOut[];
+			})
+			.catch(() => (reviewsError = 'Could not load ratings.'));
 	});
 
 	async function addToCart() {
@@ -67,25 +78,33 @@
 	{#if error}
 		<p class="text-destructive" role="alert">{error}</p>
 	{:else if item}
-		<Item {item} {busy} onAddToCart={addToCart} />
-		{#if cartMessage}
-			<p role="status">{cartMessage} <a href="/cart" class="underline">View cart</a></p>
-		{/if}
-		{#if cartError}
-			<p class="text-destructive" role="alert">{cartError}</p>
-		{/if}
+		<Item {item} {reviews} {busy} onAddToCart={addToCart}>
+			{#snippet cartStatus()}
+				{#if cartMessage}
+					<p role="status">{cartMessage} <a href="/cart" class="underline">View cart</a></p>
+				{/if}
+				{#if cartError}
+					<p class="text-destructive" role="alert">{cartError}</p>
+				{/if}
+			{/snippet}
 
-		{#if !session.user}
-			<p><a href="/login" class="underline">Log in</a> to write a review.</p>
-		{:else if reviewed}
-			<p role="status">Thanks for your review!</p>
-		{:else}
-			<RatingsForm
-				itemId={item.item_id}
-				userId={session.user.user_id}
-				onCreated={() => (reviewed = true)}
-			/>
-		{/if}
+			{#snippet ratingsForm()}
+				{#if reviewsError}
+					<p class="text-destructive" role="alert">{reviewsError}</p>
+				{/if}
+				{#if !session.user}
+					<p><a href="/login" class="underline">Log in</a> to write a review.</p>
+				{:else if hasReviewed}
+					<p class="text-muted-foreground">You've rated this item.</p>
+				{:else if item}
+					<RatingsForm
+						itemId={item.item_id}
+						userId={session.user.user_id}
+						onCreated={(review) => (reviews = [...reviews, review])}
+					/>
+				{/if}
+			{/snippet}
+		</Item>
 	{:else}
 		<p class="text-muted-foreground">Loading…</p>
 	{/if}
