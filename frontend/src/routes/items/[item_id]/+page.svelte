@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import type { ItemOut } from '#lib/api/types.gen.js';
 	import Item from '#lib/components/Item.svelte';
+	import RatingsForm from '#lib/components/RatingsForm.svelte';
 	import { session } from '#lib/session.svelte.js';
 	import type { PageProps } from './$types';
 
@@ -12,6 +13,7 @@
 	let busy = $state(false);
 	let cartMessage = $state('');
 	let cartError = $state('');
+	let reviewed = $state(false);
 
 	// Load in the browser (the /api proxy only exists there). Re-runs if the id in the URL changes.
 	$effect(() => {
@@ -20,6 +22,7 @@
 		error = '';
 		cartMessage = '';
 		cartError = '';
+		reviewed = false;
 		fetch(`/api/items/${encodeURIComponent(id)}`)
 			.then(async (response) => {
 				if (response.status === 404 || response.status === 422) error = 'Item not found.';
@@ -70,6 +73,18 @@
 		{/if}
 		{#if cartError}
 			<p class="text-destructive" role="alert">{cartError}</p>
+		{/if}
+
+		{#if !session.user}
+			<p><a href="/login" class="underline">Log in</a> to write a review.</p>
+		{:else if reviewed}
+			<p role="status">Thanks for your review!</p>
+		{:else}
+			<RatingsForm
+				itemId={item.item_id}
+				userId={session.user.user_id}
+				onCreated={() => (reviewed = true)}
+			/>
 		{/if}
 	{:else}
 		<p class="text-muted-foreground">Loading…</p>
