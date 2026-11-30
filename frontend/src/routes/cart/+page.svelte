@@ -74,6 +74,11 @@
 		{/if}
 		{#if cart}
 			<Cart {cart} {busy} onQuantityChange={changeQuantity} onRemove={remove} />
+			{#if cart.items.length > 0}
+				<div class="flex justify-end">
+					<Button href="/checkout" disabled={busy}>Checkout</Button>
+				</div>
+			{/if}
 		{:else if !error}
 			<p class="text-muted-foreground">Loading…</p>
 		{/if}
