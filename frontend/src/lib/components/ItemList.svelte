@@ -1,3 +1,7 @@
+<script lang="ts" module>
+	export type Rating = { average: number; count: number };
+</script>
+
 <script lang="ts">
 	import type { ItemOut } from '#lib/api/types.gen.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -7,11 +11,14 @@
 		items,
 		addingId = null,
 		addedId = null,
+		ratings = {},
 		onAddToCart
 	}: {
 		items: ItemOut[];
 		addingId?: number | null;
 		addedId?: number | null;
+		/** Average rating per item_id. Items missing here show no rating. */
+		ratings?: Record<number, Rating>;
 		onAddToCart: (itemId: number) => void;
 	} = $props();
 
@@ -42,6 +49,25 @@
 					</Card.Header>
 					<Card.Content class="flex flex-col gap-2">
 						<p class="line-clamp-2 text-sm text-muted-foreground">{item.description}</p>
+						{@const rating = ratings[item.item_id]}
+						{#if rating}
+							<p class="flex items-center gap-2 text-sm text-muted-foreground">
+								{#if rating.count}
+									<span class="text-yellow-500" aria-hidden="true"
+										>{'★'.repeat(Math.round(rating.average))}<span class="text-muted-foreground/40"
+											>{'★'.repeat(5 - Math.round(rating.average))}</span
+										></span
+									>
+									<span
+										>{rating.average.toFixed(1)}<span aria-hidden="true"> ({rating.count})</span
+										><span class="sr-only"> out of 5, {rating.count} {rating.count === 1 ? 'rating' : 'ratings'}</span
+										></span
+									>
+								{:else}
+								No ratings yet
+								{/if}
+							</p>
+						{/if}
 						<p class="font-semibold">{price.format(item.price)}</p>
 						<Button
 							class="relative z-10 w-full"
