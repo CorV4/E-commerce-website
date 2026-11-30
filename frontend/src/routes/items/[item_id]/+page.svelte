@@ -1,18 +1,25 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import type { ItemOut } from '#lib/api/types.gen.js';
 	import Item from '#lib/components/Item.svelte';
+	import { session } from '#lib/session.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
 
 	let item = $state<ItemOut | null>(null);
 	let error = $state('');
+	let busy = $state(false);
+	let cartMessage = $state('');
+	let cartError = $state('');
 
 	// Load in the browser (the /api proxy only exists there). Re-runs if the id in the URL changes.
 	$effect(() => {
 		const id = params.item_id;
 		item = null;
 		error = '';
+		cartMessage = '';
+		cartError = '';
 		fetch(`/api/items/${encodeURIComponent(id)}`)
 			.then(async (response) => {
 				if (response.status === 404 || response.status === 422) error = 'Item not found.';
@@ -21,6 +28,30 @@
 			})
 			.catch(() => (error = 'Could not load item.'));
 	});
+
+	async function addToCart() {
+		if (!item) return;
+		if (!session.user) {
+			goto('/login');
+			return;
+		}
+		busy = true;
+		cartMessage = '';
+		cartError = '';
+		try {
+			const response = await fetch(`/api/users/${session.user.user_id}/cart`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ item_id: item.item_id, quantity: 1 })
+			});
+			if (!response.ok) throw new Error();
+			cartMessage = 'Added to cart.';
+		} catch {
+			cartError = 'Could not add to cart.';
+		} finally {
+			busy = false;
+		}
+	}
 </script>
 
 <svelte:head>
@@ -33,7 +64,13 @@
 	{#if error}
 		<p class="text-destructive" role="alert">{error}</p>
 	{:else if item}
-		<Item {item} />
+		<Item {item} {busy} onAddToCart={addToCart} />
+		{#if cartMessage}
+			<p role="status">{cartMessage} <a href="/cart" class="underline">View cart</a></p>
+		{/if}
+		{#if cartError}
+			<p class="text-destructive" role="alert">{cartError}</p>
+		{/if}
 	{:else}
 		<p class="text-muted-foreground">Loading…</p>
 	{/if}
