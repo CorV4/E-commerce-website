@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import type { UserCreate } from '#lib/api/types.gen.js';
+	import type { UserCreate, UserOut } from '#lib/api/types.gen.js';
 	import { zUserCreate } from '#lib/api/zod.gen.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { logIn } from '#lib/session.svelte.js';
 	import { parseServerErrors, validateAll, validateField, type FieldErrors } from '#lib/forms.js';
 
 	type Field = keyof UserCreate;
@@ -65,6 +66,7 @@
 				return;
 			}
 
+			logIn(data as UserOut);
 			await goto('/');
 		} catch {
 			error = 'Could not reach the server.';
