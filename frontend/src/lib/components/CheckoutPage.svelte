@@ -1,26 +1,34 @@
 <script lang="ts">
-	import type { CartOut, OrderOut, UserOut } from '#lib/api/types.gen.js';
+	import type { CardOut, CartOut, OrderOut, UserOut } from '#lib/api/types.gen.js';
+	import ChooseCard from '#lib/components/ChooseCard.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 
 	let {
 		cart,
 		user,
+		cards,
 		orders = null,
 		busy = false,
 		error = '',
-		onPlaceOrder
+		onPlaceOrder,
+		onCardAdded
 	}: {
 		cart: CartOut;
 		user: UserOut;
+		cards: CardOut[];
 		/** Orders created by checkout. When set, shows the confirmation instead of the summary. */
 		orders?: OrderOut[] | null;
 		busy?: boolean;
 		error?: string;
 		onPlaceOrder: () => void;
+		onCardAdded: (card: CardOut) => void;
 	} = $props();
 
 	const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
+	// Picked here only for the UI: the checkout endpoint does not take a card.
+	let selectedCard = $state<string | null>(null);
 
 	const ordersTotal = $derived(orders?.reduce((sum, o) => sum + o.total, 0) ?? 0);
 </script>
@@ -31,6 +39,7 @@
 			<Card.Title>Order placed</Card.Title>
 			<Card.Description>
 				Thanks, {user.username}! Your items will ship to {user.shipping_addr}.
+				{#if selectedCard}Paid with •••• {selectedCard.slice(-4)}.{/if}
 			</Card.Description>
 		</Card.Header>
 		<Card.Content>
@@ -88,6 +97,8 @@
 						<p class="text-sm whitespace-pre-line text-muted-foreground">{user.billing_addr}</p>
 					</div>
 				</div>
+
+				<ChooseCard userId={user.user_id} {cards} bind:selected={selectedCard} onAdded={onCardAdded} />
 			{/if}
 
 			{#if error}
@@ -97,7 +108,7 @@
 		{#if cart.items.length > 0}
 			<Card.Footer class="flex flex-wrap items-center justify-between gap-4">
 				<span class="text-lg font-semibold">Total {price.format(cart.total)}</span>
-				<Button disabled={busy} onclick={onPlaceOrder}>
+				<Button disabled={busy || !selectedCard} onclick={onPlaceOrder}>
 					{busy ? 'Placing order…' : 'Place order'}
 				</Button>
 			</Card.Footer>

@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { CartOut, OrderOut } from '#lib/api/types.gen.js';
+	import type { CardOut, CartOut, OrderOut } from '#lib/api/types.gen.js';
 	import CheckoutPage from '#lib/components/CheckoutPage.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { session } from '#lib/session.svelte.js';
 
 	let mounted = $state(false);
 	let cart = $state<CartOut | null>(null);
+	let cards = $state<CardOut[]>([]);
 	let orders = $state<OrderOut[] | null>(null);
 	let busy = $state(false);
 	let loadError = $state('');
@@ -16,11 +17,16 @@
 		mounted = true;
 		if (!session.user) return;
 		try {
-			const response = await fetch(`/api/users/${session.user.user_id}/cart`);
-			if (!response.ok) throw new Error();
-			cart = (await response.json()) as CartOut;
+			const base = `/api/users/${session.user.user_id}`;
+			const [cartResponse, cardsResponse] = await Promise.all([
+				fetch(`${base}/cart`),
+				fetch(`${base}/cards`)
+			]);
+			if (!cartResponse.ok || !cardsResponse.ok) throw new Error();
+			cards = (await cardsResponse.json()) as CardOut[];
+			cart = (await cartResponse.json()) as CartOut;
 		} catch {
-			loadError = 'Could not load cart.';
+			loadError = 'Could not load checkout.';
 		}
 	});
 
@@ -61,7 +67,16 @@
 	{:else if loadError}
 		<p class="text-destructive" role="alert">{loadError}</p>
 	{:else if cart}
-		<CheckoutPage {cart} user={session.user} {orders} {busy} {error} onPlaceOrder={placeOrder} />
+		<CheckoutPage
+			{cart}
+			user={session.user}
+			{cards}
+			{orders}
+			{busy}
+			{error}
+			onPlaceOrder={placeOrder}
+			onCardAdded={(card) => (cards = [...cards, card])}
+		/>
 	{:else}
 		<p class="text-muted-foreground">Loading…</p>
 	{/if}
