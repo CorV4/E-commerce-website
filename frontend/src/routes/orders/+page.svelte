@@ -8,6 +8,8 @@
 	let mounted = $state(false);
 	let orders = $state<OrderOut[] | null>(null);
 	let error = $state('');
+	let updatingId = $state<number | null>(null);
+	let statusError = $state('');
 
 	onMount(async () => {
 		mounted = true;
@@ -27,6 +29,25 @@
 			error = 'Could not load orders.';
 		}
 	});
+
+	async function changeStatus(orderId: number, status: OrderOut['order_status']) {
+		updatingId = orderId;
+		statusError = '';
+		try {
+			const response = await fetch(`/api/orders/${orderId}`, {
+				method: 'PATCH',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ order_status: status })
+			});
+			if (!response.ok) throw new Error();
+			const updated = (await response.json()) as OrderOut;
+			orders = orders?.map((o) => (o.order_id === orderId ? updated : o)) ?? null;
+		} catch {
+			statusError = 'Could not update order.';
+		} finally {
+			updatingId = null;
+		}
+	}
 </script>
 
 <svelte:head>
@@ -42,7 +63,15 @@
 	{:else if error}
 		<p class="text-destructive" role="alert">{error}</p>
 	{:else if orders}
-		<OrderHistory {orders} seller={session.seller} />
+		{#if statusError}
+			<p class="text-destructive" role="alert">{statusError}</p>
+		{/if}
+		<OrderHistory
+			{orders}
+			seller={session.seller}
+			{updatingId}
+			onStatusChange={session.seller ? changeStatus : undefined}
+		/>
 	{:else}
 		<p class="text-muted-foreground">Loading…</p>
 	{/if}
