@@ -3,7 +3,8 @@
 	import { goto } from '$app/navigation';
 	import type { ItemOut, ReviewOut } from '#lib/api/types.gen.js';
 	import ItemList, { type Rating } from '#lib/components/ItemList.svelte';
-	import { session } from '#lib/session.svelte.js';
+	import SellerItems from '#lib/components/SellerItems.svelte';
+	import { ensureSeller, session } from '#lib/session.svelte.js';
 
 	// The /api proxy only exists in the browser, so load items there.
 	let items = $state<ItemOut[] | null>(null);
@@ -25,10 +26,13 @@
 		mounted = true;
 		if (!session.user) return;
 		try {
-			const response = await fetch('/api/items');
+			// Sellers see the items they sell; shoppers see everything for sale.
+			await ensureSeller();
+			const seller = session.seller;
+			const response = await fetch(seller ? `/api/sellers/${seller.seller_id}/items` : '/api/items');
 			if (!response.ok) throw new Error();
 			items = (await response.json()) as ItemOut[];
-			loadRatings(items);
+			if (!seller) loadRatings(items);
 		} catch {
 			error = 'Could not load items.';
 		}
@@ -85,6 +89,8 @@
 		<p class="text-muted-foreground">Loading…</p>
 	{:else if error}
 		<p class="text-destructive" role="alert">{error}</p>
+	{:else if items && session.seller}
+		<SellerItems seller={session.seller} {items} />
 	{:else if items}
 		{#if cartError}
 			<p class="text-destructive" role="alert">{cartError}</p>
