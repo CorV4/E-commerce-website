@@ -13,7 +13,17 @@
 	let cartError = $state('');
 	let ratings = $state<Record<number, Rating>>({});
 
+	let mounted = $state(false);
+
+	// The shop is for logged-in users only. Also catches logging out while on this page.
+	// Checked in the browser because the session lives in localStorage.
+	$effect(() => {
+		if (mounted && !session.user) goto('/login', { replaceState: true });
+	});
+
 	onMount(async () => {
+		mounted = true;
+		if (!session.user) return;
 		try {
 			const response = await fetch('/api/items');
 			if (!response.ok) throw new Error();
@@ -71,7 +81,9 @@
 </svelte:head>
 
 <main class="mx-auto flex max-w-7xl flex-col gap-6 p-4">
-	{#if error}
+	{#if !mounted || !session.user}
+		<p class="text-muted-foreground">Loading…</p>
+	{:else if error}
 		<p class="text-destructive" role="alert">{error}</p>
 	{:else if items}
 		{#if cartError}
