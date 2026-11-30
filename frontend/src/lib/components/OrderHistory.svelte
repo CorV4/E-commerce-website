@@ -3,23 +3,42 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 
+	type Status = OrderOut['order_status'];
+
 	let {
 		orders,
-		seller = null
+		seller = null,
+		updatingId = null,
+		onStatusChange
 	}: {
 		orders: OrderOut[];
 		/** Set to show orders placed with this store instead of the user's own purchases. */
 		seller?: SellerOut | null;
+		/** order_id whose status is being saved. */
+		updatingId?: number | null;
+		/** Shows status buttons on each order (for sellers). */
+		onStatusChange?: (orderId: number, status: Status) => void;
 	} = $props();
 
 	const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 	const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
 
-	const statusClass: Record<OrderOut['order_status'], string> = {
+	const statusClass: Record<Status, string> = {
 		pending: 'bg-muted text-muted-foreground',
 		shipped: 'bg-blue-500/15 text-blue-700 dark:text-blue-300',
 		delivered: 'bg-green-500/15 text-green-700 dark:text-green-300',
 		cancelled: 'bg-destructive/15 text-destructive'
+	};
+
+	// Next steps a seller can take. The API allows any change; these keep orders moving forward.
+	const nextSteps: Record<Status, { status: Status; label: string; destructive?: boolean }[]> = {
+		pending: [
+			{ status: 'shipped', label: 'Mark shipped' },
+			{ status: 'cancelled', label: 'Cancel', destructive: true }
+		],
+		shipped: [{ status: 'delivered', label: 'Mark delivered' }],
+		delivered: [],
+		cancelled: []
 	};
 </script>
 
@@ -58,6 +77,20 @@
 							]}">{order.order_status}</span
 						>
 						<span class="w-24 text-right font-semibold">{price.format(order.total)}</span>
+						{#if onStatusChange && nextSteps[order.order_status].length}
+							<div class="flex w-full justify-end gap-2">
+								{#each nextSteps[order.order_status] as step (step.status)}
+									<Button
+										size="sm"
+										variant={step.destructive ? 'destructive' : 'outline'}
+										disabled={updatingId !== null}
+										onclick={() => onStatusChange(order.order_id, step.status)}
+									>
+										{updatingId === order.order_id ? 'Saving…' : step.label}
+									</Button>
+								{/each}
+							</div>
+						{/if}
 					</li>
 				{/each}
 			</ul>
