@@ -4,6 +4,15 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+	server: {
+		// Forward /api/* to the FastAPI backend so the browser stays same-origin (dev only).
+		proxy: {
+			'/api': {
+				target: 'http://localhost:8000',
+				rewrite: (path) => path.replace(/^\/api/, '')
+			}
+		}
+	},
 	plugins: [
 		tailwindcss(),
 		sveltekit({
