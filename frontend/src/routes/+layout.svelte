@@ -1,6 +1,7 @@
 <script lang="ts">
 	import './layout.css';
 	import { onMount } from 'svelte';
+	import Package from '@lucide/svelte/icons/package';
 	import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { logOut, session } from '#lib/session.svelte.js';
@@ -28,6 +29,9 @@
 				<Button variant="outline" href="/signup">Create account</Button>
 			{/if}
 		{/if}
+		<Button variant="outline" size="icon" href="/orders" aria-label="Orders">
+			<Package />
+		</Button>
 		<Button variant="outline" size="icon" href="/cart" aria-label="Cart">
 			<ShoppingCart />
 		</Button>
