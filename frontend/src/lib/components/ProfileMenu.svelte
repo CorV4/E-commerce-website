@@ -6,7 +6,11 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 
-	let { user, onLogOut }: { user: UserOut; onLogOut: () => void } = $props();
+	let {
+		user,
+		isSeller = false,
+		onLogOut
+	}: { user: UserOut; isSeller?: boolean; onLogOut: () => void } = $props();
 
 	let open = $state(false);
 </script>
@@ -27,7 +31,7 @@
 		<div class="flex flex-col gap-1">
 			<Button variant="ghost" class="justify-start" href="/orders" onclick={() => (open = false)}>
 				<Package />
-				Order history
+				{isSeller ? 'Store orders' : 'Order history'}
 			</Button>
 			<Button
 				variant="destructive"

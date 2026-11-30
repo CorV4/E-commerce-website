@@ -33,7 +33,7 @@
 			</Button>
 		{/if}
 		{#if mounted && session.user}
-			<ProfileMenu user={session.user} onLogOut={logOut} />
+			<ProfileMenu user={session.user} isSeller={!!session.seller} onLogOut={logOut} />
 		{/if}
 	</div>
 </header>

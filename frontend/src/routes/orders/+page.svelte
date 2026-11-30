@@ -3,7 +3,7 @@
 	import type { OrderOut } from '#lib/api/types.gen.js';
 	import OrderHistory from '#lib/components/OrderHistory.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { session } from '#lib/session.svelte.js';
+	import { ensureSeller, session } from '#lib/session.svelte.js';
 
 	let mounted = $state(false);
 	let orders = $state<OrderOut[] | null>(null);
@@ -13,7 +13,14 @@
 		mounted = true;
 		if (!session.user) return;
 		try {
-			const response = await fetch(`/api/users/${session.user.user_id}/orders`);
+			// Sellers see orders placed with their store; shoppers see their own purchases.
+			await ensureSeller();
+			const seller = session.seller;
+			const response = await fetch(
+				seller
+					? `/api/sellers/${seller.seller_id}/orders`
+					: `/api/users/${session.user.user_id}/orders`
+			);
 			if (!response.ok) throw new Error();
 			orders = (await response.json()) as OrderOut[];
 		} catch {
@@ -35,7 +42,7 @@
 	{:else if error}
 		<p class="text-destructive" role="alert">{error}</p>
 	{:else if orders}
-		<OrderHistory {orders} />
+		<OrderHistory {orders} seller={session.seller} />
 	{:else}
 		<p class="text-muted-foreground">Loading…</p>
 	{/if}
