@@ -25,6 +25,8 @@ export function validateField<S extends z.ZodObject>(
 	value: unknown,
 	label: string
 ): string {
+	// Every form field is required, even when the schema allows '' (e.g. UserLogin).
+	if (value === '') return `${label} is required.`;
 	const result = (schema.shape[name] as z.ZodType).safeParse(value);
 	return result.success ? '' : issueMessage(result.error.issues[0], label);
 }
