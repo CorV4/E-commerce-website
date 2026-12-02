@@ -9,7 +9,11 @@
 		busy = false,
 		onAddToCart,
 		cartStatus,
-		ratingsForm
+		ratingsForm,
+		ownUserId = null,
+		reviewBusy = false,
+		onEditReview,
+		onDeleteReview
 	}: {
 		item: ItemOut;
 		reviews: ReviewOut[];
@@ -20,6 +24,11 @@
 		cartStatus?: Snippet;
 		/** Shown at the end of the Ratings section, e.g. a RatingsForm. */
 		ratingsForm?: Snippet;
+		/** Reviews by this user get Edit and Delete buttons. */
+		ownUserId?: number | null;
+		reviewBusy?: boolean;
+		onEditReview?: (review: ReviewOut) => void;
+		onDeleteReview?: (review: ReviewOut) => void;
 	} = $props();
 
 	const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -88,6 +97,26 @@
 						</p>
 						<p class="text-sm text-muted-foreground">by {review.username}</p>
 						<p class="whitespace-pre-line">{review.description}</p>
+						{#if ownUserId !== null && review.user_id === ownUserId}
+							<div class="mt-1 flex gap-2">
+								{#if onEditReview}
+									<Button
+										size="sm"
+										variant="outline"
+										disabled={reviewBusy}
+										onclick={() => onEditReview(review)}>Edit</Button
+									>
+								{/if}
+								{#if onDeleteReview}
+									<Button
+										size="sm"
+										variant="destructive"
+										disabled={reviewBusy}
+										onclick={() => onDeleteReview(review)}>Delete</Button
+									>
+								{/if}
+							</div>
+						{/if}
 					</li>
 				{/each}
 			</ul>
