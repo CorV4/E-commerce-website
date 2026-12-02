@@ -85,6 +85,7 @@ Sample logins (from `sql/sampleData.sql`):
 | Seller  | `leo_martin` | `pass_leo_002`  |
 
 Sellers only see their own store: their items on the main page and their store's orders.
+Sellers can list new items, edit them, and unlist or relist them from the main page.
 They can't use the cart or checkout.
 
 After creating an account, pick User (shopper) or Seller. Sellers enter a store name and
