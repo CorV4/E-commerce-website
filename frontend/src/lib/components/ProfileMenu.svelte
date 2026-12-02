@@ -2,6 +2,7 @@
 	import CircleUser from '@lucide/svelte/icons/circle-user';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Package from '@lucide/svelte/icons/package';
+	import Settings from '@lucide/svelte/icons/settings';
 	import type { UserOut } from '#lib/api/types.gen.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
@@ -32,6 +33,10 @@
 			<Button variant="ghost" class="justify-start" href="/orders" onclick={() => (open = false)}>
 				<Package />
 				{isSeller ? 'Store orders' : 'Order history'}
+			</Button>
+			<Button variant="ghost" class="justify-start" href="/settings" onclick={() => (open = false)}>
+				<Settings />
+				Settings
 			</Button>
 			<Button
 				variant="destructive"
