@@ -56,6 +56,14 @@
 		}
 	}
 
+	// Put a new or edited item into the list without reloading it.
+	function saveItem(saved: ItemOut) {
+		if (!items) return;
+		const index = items.findIndex((i) => i.item_id === saved.item_id);
+		if (index === -1) items.push(saved);
+		else items[index] = saved;
+	}
+
 	async function addToCart(itemId: number) {
 		if (!session.user) {
 			goto('/login');
@@ -90,7 +98,7 @@
 	{:else if error}
 		<p class="text-destructive" role="alert">{error}</p>
 	{:else if items && session.seller}
-		<SellerItems seller={session.seller} {items} />
+		<SellerItems seller={session.seller} {items} onItemSaved={saveItem} />
 	{:else if items}
 		{#if cartError}
 			<p class="text-destructive" role="alert">{cartError}</p>

@@ -1,8 +1,22 @@
 <script lang="ts">
 	import type { ItemOut, SellerOut } from '#lib/api/types.gen.js';
+	import Plus from '@lucide/svelte/icons/plus';
+	import ItemForm from '#lib/components/ItemForm.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 
-	let { seller, items }: { seller: SellerOut; items: ItemOut[] } = $props();
+	let {
+		seller,
+		items,
+		onItemSaved
+	}: {
+		seller: SellerOut;
+		items: ItemOut[];
+		/** Called with a newly listed item. */
+		onItemSaved: (item: ItemOut) => void;
+	} = $props();
+
+	let adding = $state(false);
 
 	const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
@@ -16,11 +30,32 @@
 			{items.length}
 			{items.length === 1 ? 'item' : 'items'} · {listedCount} for sale
 		</Card.Description>
+		<Card.Action>
+			{#if !adding}
+				<Button size="sm" onclick={() => (adding = true)}>
+					<Plus />
+					New item
+				</Button>
+			{/if}
+		</Card.Action>
 	</Card.Header>
 	<Card.Content>
-		{#if items.length === 0}
+		{#if adding}
+			<section class="mb-6 rounded-lg border p-4" aria-label="New item">
+				<h3 class="mb-4 font-medium">New item</h3>
+				<ItemForm
+					sellerId={seller.seller_id}
+					onSaved={(item) => {
+						adding = false;
+						onItemSaved(item);
+					}}
+					onCancel={() => (adding = false)}
+				/>
+			</section>
+		{/if}
+		{#if items.length === 0 && !adding}
 			<p class="text-muted-foreground">You aren't selling anything yet.</p>
-		{:else}
+		{:else if items.length > 0}
 			<ul class="flex flex-col divide-y">
 				{#each items as item (item.item_id)}
 					<li class="flex flex-wrap items-center gap-4 py-4">
