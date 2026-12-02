@@ -48,6 +48,11 @@
 		update(() => fetch(cartUrl(`/${itemId}`), { method: 'DELETE' }));
 	}
 
+	function clear() {
+		if (!confirm('Remove everything from your cart?')) return;
+		update(() => fetch(cartUrl(), { method: 'DELETE' }));
+	}
+
 	// Sellers can't buy, so send them back to their store.
 	$effect(() => {
 		if (mounted && session.seller) goto('/', { replaceState: true });
@@ -79,7 +84,7 @@
 			<p class="text-destructive" role="alert">{error}</p>
 		{/if}
 		{#if cart}
-			<Cart {cart} {busy} onQuantityChange={changeQuantity} onRemove={remove} />
+			<Cart {cart} {busy} onQuantityChange={changeQuantity} onRemove={remove} onClear={clear} />
 			{#if cart.items.length > 0}
 				<div class="flex justify-end">
 					<Button href="/checkout" disabled={busy}>Checkout</Button>
