@@ -13,6 +13,8 @@
 	let addedId = $state<number | null>(null);
 	let cartError = $state('');
 	let ratings = $state<Record<number, Rating>>({});
+	let listingId = $state<number | null>(null);
+	let listingError = $state('');
 
 	let mounted = $state(false);
 
@@ -64,6 +66,27 @@
 		else items[index] = saved;
 	}
 
+	// DELETE unlists (and empties it from carts); PATCH is the only way to relist.
+	async function toggleListed(item: ItemOut) {
+		listingId = item.item_id;
+		listingError = '';
+		try {
+			const response = item.is_listed
+				? await fetch(`/api/items/${item.item_id}`, { method: 'DELETE' })
+				: await fetch(`/api/items/${item.item_id}`, {
+						method: 'PATCH',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ is_listed: true })
+					});
+			if (!response.ok) throw new Error();
+			saveItem({ ...item, is_listed: !item.is_listed });
+		} catch {
+			listingError = item.is_listed ? 'Could not unlist item.' : 'Could not relist item.';
+		} finally {
+			listingId = null;
+		}
+	}
+
 	async function addToCart(itemId: number) {
 		if (!session.user) {
 			goto('/login');
@@ -98,7 +121,16 @@
 	{:else if error}
 		<p class="text-destructive" role="alert">{error}</p>
 	{:else if items && session.seller}
-		<SellerItems seller={session.seller} {items} onItemSaved={saveItem} />
+		{#if listingError}
+			<p class="text-destructive" role="alert">{listingError}</p>
+		{/if}
+		<SellerItems
+			seller={session.seller}
+			{items}
+			onItemSaved={saveItem}
+			busyId={listingId}
+			onToggleListed={toggleListed}
+		/>
 	{:else if items}
 		{#if cartError}
 			<p class="text-destructive" role="alert">{cartError}</p>
