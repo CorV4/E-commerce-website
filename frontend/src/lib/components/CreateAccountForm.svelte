@@ -66,9 +66,9 @@
 				return;
 			}
 
-			// A brand-new account has no store yet.
+			// A brand-new account has no store yet; the next page can add one.
 			await logIn(data as UserOut, null);
-			await goto('/');
+			await goto('/signup/account-type');
 		} catch {
 			error = 'Could not reach the server.';
 		} finally {
