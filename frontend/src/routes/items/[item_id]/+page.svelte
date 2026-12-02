@@ -15,6 +15,8 @@
 	let cartError = $state('');
 	let reviews = $state<ReviewOut[]>([]);
 	let reviewsError = $state('');
+	let editingReview = $state<ReviewOut | null>(null);
+	let deletingReview = $state(false);
 
 	// The backend allows one review per user per item.
 	const hasReviewed = $derived(reviews.some((r) => r.user_id === session.user?.user_id));
@@ -28,6 +30,7 @@
 		cartError = '';
 		reviews = [];
 		reviewsError = '';
+		editingReview = null;
 		fetch(`/api/items/${encodeURIComponent(id)}`)
 			.then(async (response) => {
 				if (response.status === 404 || response.status === 422) error = 'Item not found.';
@@ -42,6 +45,30 @@
 			})
 			.catch(() => (reviewsError = 'Could not load ratings.'));
 	});
+
+	function saveReview(saved: ReviewOut) {
+		const exists = reviews.some((r) => r.review_id === saved.review_id);
+		reviews = exists
+			? reviews.map((r) => (r.review_id === saved.review_id ? saved : r))
+			: [...reviews, saved];
+		editingReview = null;
+	}
+
+	async function deleteReview(review: ReviewOut) {
+		if (!confirm('Delete your review?')) return;
+		deletingReview = true;
+		reviewsError = '';
+		try {
+			const response = await fetch(`/api/reviews/${review.review_id}`, { method: 'DELETE' });
+			if (!response.ok) throw new Error();
+			reviews = reviews.filter((r) => r.review_id !== review.review_id);
+			if (editingReview?.review_id === review.review_id) editingReview = null;
+		} catch {
+			reviewsError = 'Could not delete review.';
+		} finally {
+			deletingReview = false;
+		}
+	}
 
 	async function addToCart() {
 		if (!item) return;
@@ -78,7 +105,16 @@
 	{#if error}
 		<p class="text-destructive" role="alert">{error}</p>
 	{:else if item}
-		<Item {item} {reviews} {busy} onAddToCart={session.seller ? undefined : addToCart}>
+		<Item
+			{item}
+			{reviews}
+			{busy}
+			onAddToCart={session.seller ? undefined : addToCart}
+			ownUserId={session.user?.user_id ?? null}
+			reviewBusy={deletingReview}
+			onEditReview={(review) => (editingReview = review)}
+			onDeleteReview={deleteReview}
+		>
 			{#snippet cartStatus()}
 				{#if cartMessage}
 					<p role="status">{cartMessage} <a href="/cart" class="underline">View cart</a></p>
@@ -94,13 +130,23 @@
 				{/if}
 				{#if !session.user}
 					<p><a href="/login" class="underline">Log in</a> to write a review.</p>
+				{:else if editingReview && item}
+					{#key editingReview.review_id}
+						<RatingsForm
+							itemId={item.item_id}
+							userId={session.user.user_id}
+							review={editingReview}
+							onCreated={saveReview}
+							onCancel={() => (editingReview = null)}
+						/>
+					{/key}
 				{:else if hasReviewed}
 					<p class="text-muted-foreground">You've rated this item.</p>
 				{:else if item}
 					<RatingsForm
 						itemId={item.item_id}
 						userId={session.user.user_id}
-						onCreated={(review) => (reviews = [...reviews, review])}
+						onCreated={saveReview}
 					/>
 				{/if}
 			{/snippet}
