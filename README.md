@@ -21,7 +21,7 @@ frontend/          SvelteKit app (Svelte 5, Tailwind, shadcn-svelte)
   vite.config.ts   Dev proxy: /api/* goes to FastAPI on :8000
   openapi.json     Backend API spec, input for `npm run gen:api`
   src/
-    routes/        Pages: shop (/), items/[item_id], cart, checkout, orders, login, signup, signup/account-type
+    routes/        Pages: shop (/), items/[item_id], cart, checkout, orders, settings, login, signup, signup/account-type
     lib/
       api/         Generated TypeScript types and zod schemas (don't edit by hand)
       components/  One component per feature (ItemList, Cart, CheckoutPage, ...)
@@ -86,6 +86,10 @@ Sample logins (from `sql/sampleData.sql`):
 
 Sellers only see their own store: their items on the main page and their store's orders.
 Sellers can list new items, edit them, and unlist or relist them from the main page.
+
+Shoppers can search items from the bar at the top, clear their cart, and edit or delete their own
+reviews. Settings (in the profile menu) edits user info, store info for sellers, saved cards for
+shoppers, and closes the account.
 They can't use the cart or checkout.
 
 After creating an account, pick User (shopper) or Seller. Sellers enter a store name and
