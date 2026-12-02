@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import ShoppingCart from '@lucide/svelte/icons/shopping-cart';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
+	import SearchBox from '#lib/components/SearchBox.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { ensureSeller, logOut, session } from '#lib/session.svelte.js';
 	import type { LayoutProps } from './$types';
@@ -22,6 +23,10 @@
 
 <header class="mx-auto flex max-w-7xl items-center justify-between gap-4 p-4">
 	<a href="/" class="text-2xl font-semibold">Shop</a>
+	<!-- Shoppers search the shop; sellers only see their own items. -->
+	{#if mounted && session.user && session.seller === null}
+		<SearchBox />
+	{/if}
 	<div class="flex items-center gap-2">
 		{#if mounted && !session.user}
 			<Button href="/login">Log in</Button>

@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import type { ItemOut, ReviewOut } from '#lib/api/types.gen.js';
 	import ItemList, { type Rating } from '#lib/components/ItemList.svelte';
 	import SellerItems from '#lib/components/SellerItems.svelte';
@@ -24,21 +25,37 @@
 		if (mounted && !session.user) goto('/login', { replaceState: true });
 	});
 
-	onMount(async () => {
-		mounted = true;
-		if (!session.user) return;
+	// Set by the SearchBox in the header.
+	const search = $derived(page.url.searchParams.get('search') ?? '');
+
+	onMount(() => (mounted = true));
+
+	// Reloads when the search changes.
+	$effect(() => {
+		const query = search;
+		if (mounted && session.user) untrack(() => load(query));
+	});
+
+	async function load(query: string) {
+		error = '';
 		try {
 			// Sellers see the items they sell; shoppers see everything for sale.
 			await ensureSeller();
 			const seller = session.seller;
-			const response = await fetch(seller ? `/api/sellers/${seller.seller_id}/items` : '/api/items');
+			const url = seller
+				? `/api/sellers/${seller.seller_id}/items`
+				: `/api/items?search=${encodeURIComponent(query)}`;
+			const response = await fetch(url);
 			if (!response.ok) throw new Error();
-			items = (await response.json()) as ItemOut[];
-			if (!seller) loadRatings(items);
+			const loaded = (await response.json()) as ItemOut[];
+			// Drop results from an older search that finished late.
+			if (query !== search) return;
+			items = loaded;
+			if (!seller) loadRatings(loaded);
 		} catch {
 			error = 'Could not load items.';
 		}
-	});
+	}
 
 	// There is no ratings field on items yet, so average each item's reviews here.
 	// One request per item; an item whose reviews fail to load just shows no rating.
@@ -132,6 +149,9 @@
 			onToggleListed={toggleListed}
 		/>
 	{:else if items}
+		{#if search}
+			<p class="text-muted-foreground">Results for “{search}”</p>
+		{/if}
 		{#if cartError}
 			<p class="text-destructive" role="alert">{cartError}</p>
 		{/if}
