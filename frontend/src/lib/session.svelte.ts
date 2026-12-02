@@ -36,11 +36,16 @@ export function saveSeller(seller: SellerOut | null) {
 	localStorage.setItem(SELLER_KEY, JSON.stringify(seller));
 }
 
+/** Keep the session in step after the user edits their info. */
+export function saveUser(user: UserOut) {
+	session.user = user;
+	localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+}
+
 /** Pass seller when it is already known (e.g. null for a brand-new account) to skip the lookup. */
 export async function logIn(user: UserOut, seller?: SellerOut | null) {
 	const found = seller !== undefined ? seller : await findSeller(user.user_id);
-	session.user = user;
-	localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+	saveUser(user);
 	saveSeller(found);
 }
 
