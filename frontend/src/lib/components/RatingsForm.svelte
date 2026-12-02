@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ReviewCreate, ReviewOut } from '#lib/api/types.gen.js';
+	import type { ReviewCreate, ReviewOut, ReviewUpdate } from '#lib/api/types.gen.js';
 	import { zReviewCreate } from '#lib/api/zod.gen.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -10,11 +10,18 @@
 	let {
 		itemId,
 		userId,
-		onCreated
+		review,
+		onCreated,
+		onCancel
 	}: {
 		itemId: number;
 		userId: number;
+		/** Pass the user's own review to edit it; leave out to write a new one. */
+		review?: ReviewOut;
+		/** Called with the new or edited review. */
 		onCreated?: (review: ReviewOut) => void;
+		/** Shows a Cancel button (e.g. when editing). */
+		onCancel?: () => void;
 	} = $props();
 
 	type Form = Omit<ReviewCreate, 'user_id'>;
@@ -31,7 +38,13 @@
 	// stars starts at 0 so "no rating picked" fails the schema's 1-5 check.
 	const emptyForm: Form = { stars: 0, title: '', description: '' };
 
-	let form = $state<Form>({ ...emptyForm });
+	// Starts from the review being edited, if any.
+	// svelte-ignore state_referenced_locally
+	let form = $state<Form>(
+		review
+			? { stars: review.stars, title: review.title, description: review.description }
+			: { ...emptyForm }
+	);
 	let fieldErrors = $state<FieldErrors<Form>>({});
 	let hovered = $state(0);
 	let submitting = $state(false);
@@ -57,11 +70,17 @@
 
 		submitting = true;
 		try {
-			const response = await fetch(`/api/items/${itemId}/reviews`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ ...form, user_id: userId } satisfies ReviewCreate)
-			});
+			const response = review
+				? await fetch(`/api/reviews/${review.review_id}`, {
+						method: 'PATCH',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify(form satisfies ReviewUpdate)
+					})
+				: await fetch(`/api/items/${itemId}/reviews`, {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ ...form, user_id: userId } satisfies ReviewCreate)
+					});
 			const data = await response.json().catch(() => null);
 
 			if (!response.ok) {
@@ -84,7 +103,7 @@
 
 <Card.Root class="w-full">
 	<Card.Header>
-		<Card.Title>Write a review</Card.Title>
+		<Card.Title>{review ? 'Edit your review' : 'Write a review'}</Card.Title>
 		<Card.Description>Rate this item and tell others what you think.</Card.Description>
 	</Card.Header>
 	<Card.Content>
@@ -158,9 +177,18 @@
 				<p class="text-sm text-destructive" role="alert">{error}</p>
 			{/if}
 
-			<Button type="submit" disabled={submitting}>
-				{submitting ? 'Submitting…' : 'Submit review'}
-			</Button>
+			<div class="flex gap-2">
+				<Button type="submit" disabled={submitting}>
+					{#if submitting}
+						{review ? 'Saving…' : 'Submitting…'}
+					{:else}
+						{review ? 'Save review' : 'Submit review'}
+					{/if}
+				</Button>
+				{#if onCancel}
+					<Button type="button" variant="ghost" disabled={submitting} onclick={onCancel}>Cancel</Button>
+				{/if}
+			</div>
 		</form>
 	</Card.Content>
 </Card.Root>
