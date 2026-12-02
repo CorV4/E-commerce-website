@@ -31,7 +31,7 @@ async function findSeller(userId: number): Promise<SellerOut | null> {
 	return sellers.find((s) => s.user_id === userId) ?? null;
 }
 
-function saveSeller(seller: SellerOut | null) {
+export function saveSeller(seller: SellerOut | null) {
 	session.seller = seller;
 	localStorage.setItem(SELLER_KEY, JSON.stringify(seller));
 }
