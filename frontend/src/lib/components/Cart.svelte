@@ -7,12 +7,15 @@
 		cart,
 		busy = false,
 		onQuantityChange,
-		onRemove
+		onRemove,
+		onClear
 	}: {
 		cart: CartOut;
 		busy?: boolean;
 		onQuantityChange: (itemId: number, quantity: number) => void;
 		onRemove: (itemId: number) => void;
+		/** Leave out to hide the Clear cart button. */
+		onClear?: () => void;
 	} = $props();
 
 	// Backend allows 1-99 per item (CartUpdate).
@@ -24,6 +27,13 @@
 <Card.Root class="w-full">
 	<Card.Header>
 		<Card.Title>Your cart</Card.Title>
+		{#if onClear && cart.items.length > 0}
+			<Card.Action>
+				<Button variant="ghost" size="sm" class="text-destructive" disabled={busy} onclick={onClear}
+					>Clear cart</Button
+				>
+			</Card.Action>
+		{/if}
 	</Card.Header>
 	<Card.Content>
 		{#if cart.items.length === 0}
