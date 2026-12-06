@@ -15,6 +15,19 @@ sql/
   schema.sql       Database schema
   sampleData.sql   Database sample data
 tests/             pytest suite that runs against a separate _test database
+scripts/
+  export_openapi.py  Writes the OpenAPI spec the frontend types are generated from
+frontend/          SvelteKit app (Svelte 5, Tailwind, shadcn-svelte)
+  vite.config.ts   Dev proxy: /api/* goes to FastAPI on :8000
+  openapi.json     Backend API spec, input for `npm run gen:api`
+  src/
+    routes/        Pages: shop (/), items/[item_id], cart, checkout, orders, settings, login, signup, signup/account-type
+    lib/
+      api/         Generated TypeScript types and zod schemas (don't edit by hand)
+      components/  One component per feature (ItemList, Cart, CheckoutPage, ...)
+        ui/        shadcn-svelte components (button, card, input, label, popover)
+      forms.ts     Form validation helpers built on the generated zod schemas
+      session.svelte.ts  Logged-in user and their store, kept in localStorage
 ```
 
 ## Setup
@@ -33,14 +46,61 @@ tests/             pytest suite that runs against a separate _test database
        psql -d ecommerce -f sql/sampleData.sql
    ```
 3. Copy `.env.example` to `.env` and fill in your Postgres username and password.
+4. Install the frontend dependencies (needs Node.js):
+   ```bash
+       cd frontend
+       npm install
+   ```
+5. After changing `app/schemas/*.py`, regenerate the frontend types (needs [uv](https://docs.astral.sh/uv/)):
+   ```bash
+       cd frontend
+       npm run gen:api
+   ```
 
 ## Run
+
+Start the backend and the frontend in two terminals:
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
+```bash
+cd frontend
+npm run dev
+```
+
+App: http://localhost:5173
+
 Interactive API docs: http://localhost:8000/docs
+
+The frontend calls the backend through `/api/*`, which only works with `npm run dev`
+(the proxy is in `frontend/vite.config.ts`).
+
+Sample logins (from `sql/sampleData.sql`):
+
+| Role    | Username     | Password        |
+| ------- | ------------ | --------------- |
+| Shopper | `maya_chen`  | `pass_maya_001` |
+| Seller  | `leo_martin` | `pass_leo_002`  |
+
+Sellers only see their own store: their items on the main page and their store's orders.
+Sellers can list new items, edit them, and unlist or relist them from the main page.
+
+Shoppers can search items from the bar at the top, clear their cart, and edit or delete their own
+reviews. Settings (in the profile menu) edits user info, store info for sellers, saved cards for
+shoppers, and closes the account.
+They can't use the cart or checkout.
+
+After creating an account, pick User (shopper) or Seller. Sellers enter a store name and
+bank account number, which registers their store.
+
+## Check the frontend
+
+```bash
+cd frontend
+npm run check
+```
 
 ## Test
 
